@@ -1,0 +1,41 @@
+version: '3.8'
+services:
+  inventory-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: inventory-api
+    environment:
+      DB_HOST: mysql-server
+      DB_PORT: "3306"
+      DB_USER: appuser
+      DB_PASSWORD: apppass
+      DB_NAME: inventory
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql-server:
+        condition: service_healthy
+
+  mysql-server:
+    image: mysql:8.0
+    container_name: mysql-server
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw
+      MYSQL_DATABASE: inventory
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpw"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mysql_data:
